@@ -1,3 +1,4 @@
+import { finishOf, glints } from "./collection.js";
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,14 +14,6 @@ export const VIDEO_SECONDS = 10;
 export const VIDEO_FRAMES = VIDEO_FPS * VIDEO_SECONDS; // 300 frames = 10.0s calm seamless loop
 
 type RGB = readonly [number, number, number];
-
-// TUI shader palette stops (mirrors shaders.ts foil & prism palettes)
-const VIOLET: RGB = [166, 148, 214];
-const CYAN: RGB = [110, 204, 212];
-const GOLD: RGB = [235, 190, 118];
-const CORAL: RGB = [242, 118, 108];
-const PHOSPHOR: RGB = [232, 126, 82];
-const SAGE: RGB = [166, 214, 168];
 
 // Fast 4096-entry sine LUT for blazing-fast 180-frame HD rendering
 const LUT_SIZE = 4096;
@@ -153,6 +146,7 @@ export async function renderCardMp4(
   const cardY = (60 + 8) * scale;
 
   const pal = getPalette(hero.palette);
+  const [low, cool, light, warm] = glints[finishOf(hero)];
 
   // Precompute 2x2 block metadata (half-res optical field over full-res crisp base pixels)
   const hw = width >> 1;
@@ -269,7 +263,7 @@ export async function renderCardMp4(
           const v = blockV[hIdx];
           const diag = u * 1.35 + v * 0.65;
           const hue = 0.5 + 0.5 * fastSin(diag * 4.6 - thetaSlow + fastSin(v * 5.0 + thetaSlow) * 0.28);
-          palette4(VIOLET, CYAN, GOLD, CORAL, hue, shade);
+          palette4(low, cool, light, warm, hue, shade);
 
           const w1 = fastCos(u * 4.2 + v * 1.5 - thetaWave);
           let wave1 = 0;
@@ -316,11 +310,11 @@ export async function renderCardMp4(
           const r2 = ringRaw * ringRaw;
           const ring = r2 * r2; // ^4 without Math.pow
           const colorSwirl = 0.5 + 0.5 * fastSin(ang * 2 - thetaSlow + rad * 4.5);
-          palette4(VIOLET, CYAN, GOLD, PHOSPHOR, colorSwirl, shade);
+          palette4(low, cool, light, warm, colorSwirl, shade);
 
-          sr = mix1(shade[0], SAGE[0], ring * 0.35);
-          sg = mix1(shade[1], SAGE[1], ring * 0.35);
-          sb = mix1(shade[2], SAGE[2], ring * 0.35);
+          sr = mix1(shade[0], light[0], ring * 0.35);
+          sg = mix1(shade[1], light[1], ring * 0.35);
+          sb = mix1(shade[2], light[2], ring * 0.35);
 
           // Strongest across the sculpted mid-field, tapering softly near outer corners
           const env = Math.max(0.22, 1 - rad * 0.52);

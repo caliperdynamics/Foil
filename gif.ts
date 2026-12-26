@@ -1,3 +1,4 @@
+import { finishOf, glints } from "./collection.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Resvg } from "@resvg/resvg-js";
@@ -13,15 +14,6 @@ const GIF_FRAMES = 36;
 const GIF_DELAY_MS = 170; // ~6.12s calm, seamless loop matching the slower TUI shader tempo
 
 type RGB = readonly [number, number, number];
-
-// TUI shader palette stops (mirrors shaders.ts foil & prism palettes)
-const DUSK: RGB = [42, 31, 48];
-const PHOSPHOR: RGB = [232, 126, 82];
-const GOLD: RGB = [235, 190, 118];
-const VIOLET: RGB = [166, 148, 214];
-const CORAL: RGB = [242, 118, 108];
-const CYAN: RGB = [110, 204, 212];
-const SAGE: RGB = [166, 214, 168];
 
 function smoothstep(e0: number, e1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
@@ -94,6 +86,7 @@ export function cardGif(stats: WrappedStats, hero: Hero): Buffer {
   const cardY = (60 + 8) * scale;
 
   const pal = getPalette(hero.palette);
+  const [low, cool, light, warm] = glints[finishOf(hero)];
 
   // Precompute per-pixel card membership, local UV coordinates, radial coords, and rim mask.
   const pixelCount = width * height;
@@ -154,7 +147,7 @@ export function cardGif(stats: WrappedStats, hero: Hero): Buffer {
         const v = localV[i];
         const diag = u * 1.35 + v * 0.65;
         const hue = 0.5 + 0.5 * Math.sin(diag * 4.6 - theta + Math.sin(v * 5.0 + theta) * 0.28);
-        palette3Channel(VIOLET, CYAN, GOLD, CORAL, hue, shadeTmp);
+        palette3Channel(low, cool, light, warm, hue, shadeTmp);
 
         const wave1 = Math.pow(Math.max(0, Math.cos(u * 4.2 + v * 1.5 - theta)), 6);
         const wave2 = Math.pow(Math.max(0, Math.cos(u * 2.6 - v * 1.1 - theta + 1.8)), 9);
@@ -181,11 +174,11 @@ export function cardGif(stats: WrappedStats, hero: Hero): Buffer {
         const spiral = Math.pow(0.5 + 0.5 * Math.sin(ang * 3 - theta + rad * 10.5), 2.8);
         const ring = Math.pow(0.5 + 0.5 * Math.cos(rad * 9.0 - theta), 4.0);
         const colorSwirl = 0.5 + 0.5 * Math.sin(ang * 2 - theta + rad * 4.5);
-        palette3Channel(VIOLET, CYAN, GOLD, PHOSPHOR, colorSwirl, shadeTmp);
+        palette3Channel(low, cool, light, warm, colorSwirl, shadeTmp);
 
-        const sr = mix1(shadeTmp[0], SAGE[0], ring * 0.35);
-        const sg = mix1(shadeTmp[1], SAGE[1], ring * 0.35);
-        const sb = mix1(shadeTmp[2], SAGE[2], ring * 0.35);
+        const sr = mix1(shadeTmp[0], light[0], ring * 0.35);
+        const sg = mix1(shadeTmp[1], light[1], ring * 0.35);
+        const sb = mix1(shadeTmp[2], light[2], ring * 0.35);
 
         const env = Math.max(0.22, 1 - rad * 0.52);
         const mixAmt = (0.05 + spiral * 0.28 + ring * 0.20) * env;

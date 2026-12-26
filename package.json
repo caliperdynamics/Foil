@@ -1,7 +1,7 @@
 {
   "name": "@caliperdynamics/foil",
   "version": "1.0.0",
-  "description": "Turn a year of Pi, Oh My Pi, Codex, Claude Code and Gemini CLI sessions into a holographic trading card.",
+  "description": "Turn a year of Pi, Oh My Pi, Codex, Claude Code and Antigravity sessions into a holographic trading card.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -12,6 +12,7 @@
     "pi-package",
     "codex",
     "claude-code",
+    "antigravity",
     "gemini-cli",
     "pi-extension",
     "pi-coding-agent",

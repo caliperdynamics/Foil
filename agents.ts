@@ -1,5 +1,5 @@
 import { geminiFiles, readGemini } from "./gemini.js";
-import { createReadStream } from "node:fs";
+import { createReadStream, readdirSync, existsSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
@@ -8,10 +8,13 @@ import {
 } from "./analyzer.js";
 import type { CachedSession, CachedPrompt, TokenUsage } from "./types.js";
 
-export const agents = ["pi", "omp", "codex", "claude", "gemini"] as const;
+export const agents = ["pi", "omp", "codex", "claude", "gemini", "antigravity"] as const;
 export type Agent = typeof agents[number];
 
 function roots(agent: Agent, home: string, env: NodeJS.ProcessEnv) {
+  if (agent === "antigravity") {
+    return ["antigravity", "antigravity-cli"].map(app => join(home, ".gemini", app, "brain"));
+  }
   if (agent === "codex") {
     const base = env.CODEX_HOME || join(home, ".codex");
     return [join(base, "sessions"), join(base, "archived_sessions")];
@@ -172,6 +175,57 @@ async function readLog(agent: "codex" | "claude", file: ReturnType<typeof collec
   return s;
 }
 
+// Both Antigravity surfaces can record the same indexed steps. Keep only the
+// fields needed for a card. Full transcripts supersede truncated copies.
+async function* antigravitySessions(root: string, year: number) {
+  if (!existsSync(root)) return;
+  for (const dir of readdirSync(root, { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    const base = join(root, dir.name, ".system_generated", "logs");
+    const steps = new Map<number, { user?: CachedPrompt; calls: number; total: number }>();
+    for (const name of ["transcript.jsonl", "transcript_full.jsonl"]) {
+      const path = join(base, name);
+      if (!existsSync(path)) continue;
+      const stream = createReadStream(path);
+      try {
+        for await (const line of createInterface({ input: stream, crlfDelay: Infinity })) {
+          let row;
+          try { row = JSON.parse(line); } catch { continue; }
+          if (!Number.isSafeInteger(row?.step_index)) continue;
+          const ts = Date.parse(row.created_at);
+          if (new Date(ts).getFullYear() !== year) continue;
+          if (row.type === "USER_INPUT" && typeof row.content === "string" && row.content.trim()) {
+            steps.set(row.step_index, { user: prompt(ts,row.content,false), calls:0, total:0 });
+          } else if (row.type === "PLANNER_RESPONSE") {
+            const calls = Array.isArray(row.tool_calls) ? row.tool_calls.length : 0;
+            const total = amount(row.total_tokens) || amount(row.input_tokens) + amount(row.output_tokens);
+            steps.set(row.step_index, { calls, total });
+          }
+        }
+      } finally { stream.destroy(); }
+    }
+    const session = blankSession({filePath:base,mtimeMs:0,size:0}, "antigravity",year);
+    session.id = dir.name;
+    for (const [,step] of [...steps].sort(([a],[b])=>a-b)) {
+      if (step.user) {
+        step.user.followUp = session.prompts.length > 0;
+        session.prompts.push(step.user);
+      } else {
+        session.assistantTurns++;
+        session.tokens.total += step.total;
+        session.toolCalls += step.calls;
+        const last = session.prompts.at(-1);
+        if (last) last.calls += step.calls;
+      }
+    }
+    if (session.prompts.length) {
+      session.firstTs = session.prompts[0].ts;
+      session.lastTs = session.prompts.at(-1)!.ts;
+      yield session;
+    }
+  }
+}
+
 export async function analyzeAgents(selected: readonly Agent[], year: number, home = homedir(), env = process.env) {
   const start = performance.now();
   const sessions = new Map<string, CachedSession>();
@@ -187,6 +241,11 @@ export async function analyzeAgents(selected: readonly Agent[], year: number, ho
           totalFiles++;
           const session = await parseSessionFile(file.filePath, file.mtimeMs, file.size, year);
           if (session) include(session);
+        }
+      } else if (agent === "antigravity") {
+        for await (const session of antigravitySessions(root, year)) {
+          totalFiles++;
+          include(session);
         }
       } else if (agent === "gemini") {
         for (const file of geminiFiles(root)) {

@@ -267,15 +267,15 @@ test("rollCard synthesizes 2-sided trading card from cached digest, caches by fi
 
   const seenMotifs = new Set();
   const seenPalettes = new Set();
-  for (let u = 1; u <= 100; u++) {
+  for (let u = 1; u <= 500; u++) {
     const p = JSON.parse(buildCardPrompt(stats, { ...local.hero, seed: (u * 2654435761) >>> 0 }));
     assert.equal(p.candidateMotifs.length, 3);
     assert.equal(p.candidatePalettes.length, 3);
     for (const m of p.candidateMotifs) seenMotifs.add(m);
     for (const pal of p.candidatePalettes) seenPalettes.add(pal);
   }
-  assert.equal(seenMotifs.size, 12);
-  assert.equal(seenPalettes.size, 12);
+  assert.equal(seenMotifs.size, 36);
+  assert.equal(seenPalettes.size, 32);
 
   const longParsed = parseCardJson(
     JSON.stringify({ ...modelCard, archetype: "First-Principles Engineer" }),

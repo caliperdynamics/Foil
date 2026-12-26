@@ -6,7 +6,7 @@ Remember collecting trading cards as a kid? Now you get to be on one.
 
 Foil turns a year of your coding agent history into a personalized holographic trading card, featuring your engineering archetype, original artwork, and your stats for the year.
 
-Works with **Pi**, **Oh My Pi**, **Codex**, **Claude Code** and **Gemini CLI**. Pull a card for one agent or combine all five.
+Works with **Pi**, **Oh My Pi**, **Codex**, **Claude Code** and **Antigravity**. Pull a card for one agent or combine all five.
 
 <p align="center">
   <img src="assets/pack.webp" width="400" alt="A Foil pack tears open and the cards fan out to reveal the First-Principles Engineer">
@@ -14,7 +14,7 @@ Works with **Pi**, **Oh My Pi**, **Codex**, **Claude Code** and **Gemini CLI**. 
 
 ## Pull your card
 
-### Codex, Claude Code and Gemini CLI
+### Codex, Claude Code and Antigravity
 
 Install the CLI with Node.js 22.19+ and register the command for your agent. Run only the install lines you need.
 
@@ -22,10 +22,12 @@ Install the CLI with Node.js 22.19+ and register the command for your agent. Run
 npm install -g --install-links github:caliperdynamics/foil
 foil install-skill codex
 foil install-skill claude
-foil install-skill gemini
+foil install-skill antigravity
 ```
 
-Start a new session. Type **`$foil`** in Codex or **`/foil`** in Claude Code or Gemini CLI. The skill asks the current model to write a profile from aggregate stats. The CLI renders the artwork locally. Installers leave existing commands untouched.
+Start a new session. Use **`$foil`** in Codex, **`/foil`** in Claude Code or ask Antigravity to **use the Foil skill with my Antigravity history**. Codex and Antigravity share one skill file. For Antigravity, check that `foil --agent antigravity --summary` finds your local transcripts first.
+
+The skill asks the current model to write a profile from aggregate stats. The CLI renders the artwork locally. Installers leave existing commands untouched.
 
 ### Standalone and combined cards
 
@@ -35,7 +37,7 @@ After installing the CLI, run any of these in a terminal. The standalone CLI wor
 foil --all --format both
 foil --agent codex
 foil --agent claude --format video
-foil --agent gemini --summary
+foil --agent antigravity --summary
 foil --agent pi --year 2026
 foil --agent omp --out ./cards
 ```
@@ -66,7 +68,26 @@ The Pi extensions use your selected model. No separate API key is needed. [See w
 
 ![Three example cards showing a blue Systems Architect skyline, a gold Stack Strategist sunset and a turquoise Rapid Prototyper vortex](assets/gallery.webp)
 
-These examples use synthetic session stats. Foil draws each card from 12 motifs, 12 color palettes and five card back designs. In Pi or Oh My Pi, press **R** to try another design.
+These examples use synthetic session stats. Each edition draws from 36 motifs, 32 palettes, six compositions and 16 card backs. Two people with the same archetype can pull different artwork.
+
+## Choose a finish
+
+Every card comes with a finish. Changing it keeps your artwork, profile, stats and edition number.
+
+![The same sunset in holographic, prismatic, gold, silver, cosmos, shattered-glass, etched and midnight finishes](assets/finishes.webp)
+
+- **Pi and Oh My Pi** — Press **F**, preview with **← →**, then press **Enter** to apply or **Esc** to cancel. Press **S** to save.
+- **Codex, Claude Code and Antigravity** — Ask for a gold card up front, or say “Show me all finishes for that card” and then “Make that one midnight.”
+- **Terminal** — Use the eight-character ID printed by the CLI to change an existing card. Replace the sample ID below with yours.
+
+```sh
+foil --list-finishes
+foil --all --preview-finishes
+foil --edition 34DB6599 --finish gold
+foil --edition 34DB6599 --reroll
+```
+
+Use `--reroll` for new artwork and a new edition. Use `--finish` for a different treatment of the same edition. All finishes are available to everyone.
 
 ## Flip, save and share
 
@@ -76,6 +97,7 @@ These examples use synthetic session stats. Foil draws each card from 12 motifs,
 | --- | --- |
 | Space | Flip the card |
 | S | Save a video or a PNG with both sides |
+| F | Preview finishes |
 | R | Generate another design |
 | P | Pause or resume the animation |
 | Esc | Close Foil |
@@ -93,11 +115,15 @@ Look for `foil-<edition>` in Downloads. Foil tries Desktop and then the current 
 
 ## Privacy
 
-**CLI and skills.** The CLI scans only the agent you select unless you pass `--all`. It reads local Codex rollout logs in `~/.codex/{sessions,archived_sessions}`, Claude Code transcripts in `~/.claude/projects`, Gemini CLI chats in `~/.gemini/tmp/*/chats`, and the Pi directories below. It respects `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and `GEMINI_CLI_HOME`. Cloud-only and deleted sessions are unavailable. The CLI writes no prompt cache and makes no model calls. The bundled skills show your agent aggregate counts and behavior scores, without prompt excerpts. Your agent may send that summary to its model provider.
+**CLI and skills.** The CLI scans only the agent you select unless you pass `--all`. It reads local Codex rollout logs in `~/.codex/{sessions,archived_sessions}`, Claude Code transcripts in `~/.claude/projects`, Antigravity desktop and CLI transcripts in `~/.gemini/antigravity/brain` and `~/.gemini/antigravity-cli/brain`, legacy chats in `~/.gemini/tmp/*/chats`, and the Pi directories below. It respects `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and `GEMINI_CLI_HOME`. Cloud-only and deleted sessions are unavailable. The CLI writes no prompt cache and makes no model calls. The bundled skills show your agent aggregate counts and behavior scores, without prompt excerpts. Your agent may send that summary to its model provider.
 
 **Pi and Oh My Pi extensions.** Foil scans the current year's session logs in `~/.pi/agent/sessions` or `~/.omp/agent/sessions`. It caches session summaries, including prompt excerpts, in the agent directory under `tmp/foil-cache.json` and generated designs under `tmp/foil-designs/`.
 
 **Pi model access.** To generate a card, the extension sends a summary that includes up to 240 scrubbed prompt excerpts and activity data such as token counts, tool errors, model names and peak hours. If you use a hosted model, that data goes to its provider. Filtering can miss sensitive details. Without an available model, Foil uses local rules.
+
+**Saved editions.** CLI previews and exports save the card design, profile and displayed counts under `~/.cache/foil/editions-v1/`. This lets `--edition` work offline without reading any session logs. Removing a saved record disables re-export for that edition. Pi overlay exports and older files do not create these records.
+
+**Antigravity coverage.** Foil reads local `transcript.jsonl` and `transcript_full.jsonl` files where available. It skips conversations stored only in other formats. Check your counts with `--summary` before sharing.
 
 Review the profile and stats on your card before sharing it.
 

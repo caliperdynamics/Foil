@@ -217,35 +217,11 @@ export interface HostExtensionAPI {
   ) => void;
 }
 
-export type ArtMotif =
-  | "cathedral"
-  | "astrolabe"
-  | "topography"
-  | "lattice"
-  | "vortex"
-  | "horizon"
-  | "circuit"
-  | "wavefield"
-  | "portal"
-  | "constellation"
-  | "monolith"
-  | "prism";
-
-export type ArtPalette =
-  | "cyberpunk"
-  | "solar-noir"
-  | "jade-circuit"
-  | "ultraviolet"
-  | "glacial-forge"
-  | "crimson-protocol"
-  | "acid-matrix"
-  | "cobalt-gold"
-  | "ember-rose"
-  | "monochrome-chrome"
-  | "sunset-synth"
-  | "bioluminescent";
+export type ArtMotif = typeof import("./collection.js").MOTIFS[number];
+export type ArtPalette = typeof import("./collection.js").PALETTE_IDS[number];
 
 export interface Hero {
+  finish?: import("./collection.js").Finish;
   art: ArtStats;
   motif: ArtMotif;
   palette: ArtPalette;

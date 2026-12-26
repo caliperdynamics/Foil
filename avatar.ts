@@ -17,37 +17,22 @@ export interface PaletteSpec {
   highlight: RGB3;
 }
 
-export const ALL_MOTIFS: readonly ArtMotif[] = [
-  "cathedral",
-  "astrolabe",
-  "topography",
-  "lattice",
-  "vortex",
-  "horizon",
-  "circuit",
-  "wavefield",
-  "portal",
-  "constellation",
-  "monolith",
-  "prism",
-];
+export { MOTIFS as ALL_MOTIFS, PALETTE_IDS as ALL_PALETTES } from "./collection.js";
+import { INKS, finishOf } from "./collection.js";
+import { compose, finishPixels } from "./surface.js";
+import { engrave } from "./engrave.js";
 
-export const ALL_PALETTES: readonly ArtPalette[] = [
-  "cyberpunk",
-  "solar-noir",
-  "jade-circuit",
-  "ultraviolet",
-  "glacial-forge",
-  "crimson-protocol",
-  "acid-matrix",
-  "cobalt-gold",
-  "ember-rose",
-  "monochrome-chrome",
-  "sunset-synth",
-  "bioluminescent",
-];
+function fromInk(id: keyof typeof INKS): PaletteSpec {
+  const [deep, mid, primary, secondary, accent] = INKS[id].split(" ").map(hex => {
+    const n = parseInt(hex, 16);
+    return [n >> 16, (n >> 8) & 255, n & 255] as RGB3;
+  });
+  return { id, label: id[0].toUpperCase() + id.slice(1), void: [5,6,14], deep, mid,
+    primary, secondary, accent, highlight: [252,249,255] };
+}
 
 export const PALETTES: Record<ArtPalette, PaletteSpec> = {
+  ...Object.fromEntries((Object.keys(INKS) as (keyof typeof INKS)[]).map(id => [id, fromInk(id)])) as Record<keyof typeof INKS, PaletteSpec>,
   cyberpunk: {
     id: "cyberpunk",
     label: "Cyberpunk",
@@ -1420,13 +1405,15 @@ export function renderField(hero: Hero, width = W, height = H): Uint32Array {
     case "constellation": renderConstellation(params, pixels); break;
     case "monolith": renderMonolith(params, pixels); break;
     case "prism": renderPrism(params, pixels); break;
+    default: engrave(motif, params, pixels);
+
   }
-  return pixels;
+  return finishPixels(compose(pixels, width, height, seed), width, height, finishOf(hero), seed);
 }
 
 /**
  * Procedural 180-degree rotationally symmetric collector card-back artwork.
- * Cycles deterministically across 5 distinct TCG card-back architectures
+ * Cycles deterministically across 16 distinct TCG card-back architectures
  * (diagonal slashes, mandala rosette, armored chevrons, mirrored silicon bus,
  * and crystalline sunburst) seeded uniquely per user in the card's palette.
  */
@@ -1441,7 +1428,7 @@ export function renderBackField(hero: Hero, width = W, height = H): Uint32Array 
   const contrast = clamp01((hero.art?.contrast ?? 50) / 100);
   const echo = clamp01((hero.art?.echo ?? 50) / 100);
 
-  const style = Math.floor(rng() * 5); // 0: slashes, 1: mandala, 2: chevron, 3: circuit-back, 4: prism-back
+  const style = Math.floor(rng() * 16);
   const aspect = width / height;
   const diagAngle = (rng() > 0.5 ? 1 : -1) * (0.58 + rng() * 0.24);
   const cosD = Math.cos(diagAngle);
@@ -1465,7 +1452,29 @@ export function renderBackField(hero: Hero, width = W, height = H): Uint32Array 
 
       const col = mixRgb(pal.void, pal.deep, Math.exp(-r * 1.9) * 0.85);
 
-      if (style === 0) {
+      if (style >= 5) {
+        // Engraved guilloche plates. Even angular harmonics preserve half-turn symmetry.
+        const petals = Math.cos(ang * symmetryOrder + phase);
+        const xBand = dx * cosD - dy * sinD, yBand = dx * sinD + dy * cosD;
+        let field = 0;
+        switch (style) {
+          case 5: field = r * 35 + 2.5 * petals; break;
+          case 6: field = (ax + ay) * 52 + Math.sin(36 * r); break;
+          case 7: field = Math.cos(42 * xBand) + Math.cos(42 * yBand) + Math.cos(r * 22); break;
+          case 8: field = Math.log(0.03 + r) * 9 + ang * 4; break;
+          case 9: field = 26 * Math.max(ax, ay) + 6 * Math.min(ax, ay); break;
+          case 10: field = Math.sin(28 * dx) * Math.sin(28 * dy) * 5; break;
+          case 11: field = 57 * Math.hypot(ax - 0.23, ay - 0.32); break;
+          case 12: field = 55 * yBand + Math.sin(27 * xBand) * 4; break;
+          case 13: field = 40 * Math.abs(xBand) + 9 * Math.abs(Math.sin(10 * yBand)); break;
+          case 14: field = 16 * ang + Math.cos(r * 25) * 3; break;
+          case 15: field = 90 * r * (0.8 + 0.2 * Math.cos(6 * ang)); break;
+        }
+        const line = Math.cos(field);
+        addRgb(col, pal.primary, Math.pow((1 + line) / 2, 20) * 0.82);
+        addRgb(col, pal.secondary, Math.pow((1 - line) / 2, 7) * 0.52);
+        addRgb(col, pal.mid, (0.55 + 0.35 * petals) * (1 + line) / 2);
+      } else if (style === 0) {
         // Style 0: Diagonal stepped cyberpunk slashes + crisp guilloche
         const rx = dx * cosD - dy * sinD;
         const ry = dx * sinD + dy * cosD;
@@ -1595,5 +1604,5 @@ export function renderBackField(hero: Hero, width = W, height = H): Uint32Array 
       pixels[y * width + x] = packColor(col[0] + grain, col[1] + grain, col[2] + grain);
     }
   }
-  return pixels;
+  return finishPixels(pixels, width, height, finishOf(hero), baseSeed, true);
 }

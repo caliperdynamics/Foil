@@ -4,6 +4,8 @@ import { homedir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Resvg } from "@resvg/resvg-js";
+import { finishPixels } from "./surface.js";
+import { FINISHES, finishOf } from "./collection.js";
 import { getPalette, type RGB3 } from "./avatar.js";
 import {
   backPortrait,
@@ -229,8 +231,8 @@ function buildFrontInnerGroup(stats: WrappedStats, hero: Hero, artDataUri: strin
   const titleLetterSpacing = titleSize >= 86 ? 4 : titleSize >= 70 ? 3 : 2;
   while (titleSize > 1 && textWidth(title, titleSize, 700, titleLetterSpacing) > CARD_W - 180) titleSize--;
   const subLabel = `ENGINEERING ARCHETYPE // ${stats.scopeLabel}`;
-  const badgeText = `FOIL · ${stats.scopeLabel}`;
-  const badgeW = Math.max(244, badgeText.length * 14 + 54);
+  const badgeText = `FOIL · ${finishOf(hero).toUpperCase()} · ${stats.scopeLabel}`;
+  const badgeW = Math.max(244, Math.ceil(textWidth(badgeText, 20, 600, 2.2)) + 48);
   const bx1 = CARD_W - 46;
   const bx0 = bx1 - badgeW;
 
@@ -536,4 +538,19 @@ export function saveCard(
     return extra;
   }
   return path;
+}
+
+// A single static contact sheet lets a non-interactive agent show all finishes
+// before spending time encoding a full video.
+export function finishSheet(hero: Hero): Buffer {
+  const base = portrait({ ...hero, finish: "holographic" });
+  const tiles = FINISHES.map((finish, i) => {
+    const art = finishPixels(base.slice(), ART_W, ART_H, finish, hero.seed);
+    const data = encodeRawArtPng(art, ART_W, ART_H).toString("base64");
+    return `<g transform="translate(${24+(i%4)*296},${24+Math.floor(i/4)*440})">
+      <image width="270" height="375" xlink:href="data:image/png;base64,${data}"/>
+      <text x="135" y="411" text-anchor="middle" font-family="Saira" font-weight="600" font-size="21" fill="#ffffff">${finish}</text>
+    </g>`;
+  });
+  return rasterizeSvg(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1206" height="900"><rect width="1206" height="900" fill="#090910"/>${tiles.join("")}</svg>`,1206);
 }

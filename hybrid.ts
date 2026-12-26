@@ -16,7 +16,7 @@ import type {
   WrappedStory,
 } from "./types.js";
 
-const CACHE_SCHEMA = "card-v5";
+const CACHE_SCHEMA = "card-v6";
 
 const SYSTEM_PROMPT = `You are designing a collectible, publicly shareable 2-sided trading card summarizing a software engineer's year working with Pi (a coding agent).
 You are given lightweight session metadata, scrubbed excerpts of their user prompts from the year, and a curated shortlist of visual motifs and palettes seeded uniquely for this user.
@@ -32,8 +32,8 @@ Return ONLY valid JSON (no markdown fences, no commentary) matching this exact s
 Strict rules:
 - Stay 100% grounded in software engineering. NEVER use fantasy, mystical, or gaming titles like Alchemist, Wizard, Mage, Sorcerer, Oracle, Weaver, Ninja, Samurai, Paladin, Hero, or Sage.
 - Keep ALL card text strictly share-safe and project-agnostic: describe the engineer's mindset, habits, strengths, and working style — NEVER mention specific projects, repos, products, companies, blog posts, extensions, file names, or subject domains that could reveal what they are working on.
-- ALWAYS pick "motif" from the user payload's candidateMotifs and "palette" from candidatePalettes so different users get truly unique cards.
-- Visual motif reference:
+- ALWAYS pick "motif" from the user payload's candidateMotifs and "palette" from candidatePalettes to vary the artwork across users.
+- Visual motif examples (the shortlist may also include other subjects):
   - "cathedral": stepped monolithic spires & eclipse halo
   - "astrolabe": tilted celestial orbital rings & geometric core
   - "topography": ridged mountain ranges & glowing elevation isolines
@@ -249,6 +249,7 @@ export function applyCard(local: WrappedStory, raw: string, modelName?: string):
   const edition = createHash("sha256")
     .update(JSON.stringify({
       archetype: baseHero.personality,
+      description: baseHero.description,
       motif: baseHero.motif,
       palette: baseHero.palette,
       art: baseHero.art,

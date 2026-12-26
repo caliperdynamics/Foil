@@ -1,18 +1,20 @@
 {
-  "name": "@caliperdynamics/pi-wrapped",
+  "name": "@caliperdynamics/pi-foil",
   "version": "1.0.0",
-  "description": "Your Pi sessions hold enough information about you to say what kind of engineer you are. Generate your collectible 2-sided engineering archetype trading card.",
+  "description": "Your Pi sessions hold enough information about you to say what kind of engineer you are. Pull your collectible 2-sided foil engineering archetype trading card.",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/caliperdynamics/pi-wrapped.git"
+    "url": "https://github.com/caliperdynamics/pi-foil.git"
   },
   "keywords": [
     "pi-package",
     "pi-extension",
     "pi-coding-agent",
-    "wrapped",
+    "oh-my-pi",
+    "omp-plugin",
+    "foil",
     "trading-card"
   ],
   "files": [
@@ -26,16 +28,16 @@
       "./index.ts"
     ]
   },
+  "omp": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
   "scripts": {
     "test": "node --test tests/wrapped.test.mjs"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "gifenc": "^1.0.3"
-  },
-  "peerDependencies": {
-    "@earendil-works/pi-ai": "*",
-    "@earendil-works/pi-coding-agent": "*",
-    "@earendil-works/pi-tui": "*"
   }
 }

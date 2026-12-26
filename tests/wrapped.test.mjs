@@ -8,33 +8,6 @@ import { stripVTControlCharacters as plain } from "node:util";
 
 const hooks = registerHooks({
   resolve(name, ctx, next) {
-    if (name === "@earendil-works/pi-tui") {
-      const mock = `
-        import { stripVTControlCharacters } from "node:util";
-        export function stripTerminalSequences(s) { return stripVTControlCharacters(s); }
-        export function visibleWidth(s) { return Array.from(stripVTControlCharacters(s)).length; }
-        export function truncateToWidth(s, w) {
-          const p = stripVTControlCharacters(s);
-          return Array.from(p).length <= w ? s : Array.from(p).slice(0, Math.max(0, w - 1)).join("") + "…";
-        }
-        export function wrapTextWithAnsi(s, w) {
-          const p = stripVTControlCharacters(s);
-          const out = [];
-          for (let i = 0; i < p.length; i += Math.max(1, w)) out.push(p.slice(i, i + Math.max(1, w)));
-          return out.length ? out : [""];
-        }
-        export function matchesKey() { return false; }
-      `;
-      return { shortCircuit: true, url: "data:text/javascript," + encodeURIComponent(mock) };
-    }
-    if (name === "@earendil-works/pi-coding-agent") {
-      const mock = `export async function copyToClipboard() {}`;
-      return { shortCircuit: true, url: "data:text/javascript," + encodeURIComponent(mock) };
-    }
-    if (name === "@earendil-works/pi-ai") {
-      const mock = `export function uuidv7() { return "test-uuid"; }`;
-      return { shortCircuit: true, url: "data:text/javascript," + encodeURIComponent(mock) };
-    }
     if (name.startsWith(".") && name.endsWith(".js") && ctx.parentURL?.endsWith(".ts")) {
       return next(name.replace(/\.js$/, ".ts"), ctx);
     }
@@ -42,7 +15,7 @@ const hooks = registerHooks({
   },
 });
 
-const { analyzePiSessions, computeLongestStreak, deriveProjectName } = await import("../analyzer.ts");
+const { analyzePiSessions, computeLongestStreak, deriveProjectName, resolveAgentDir } = await import("../analyzer.ts");
 const { buildLlmDigest } = await import("../digest.ts");
 const { renderShaderCanvas, shaderRule, shimmerText } = await import("../shaders.ts");
 const { buildFallbackStory } = await import("../story.ts");
@@ -51,6 +24,7 @@ const { buildSpreadSvg, cardPng, formatSavePath, resolveExportDir, spreadPng } =
 const { cardGif } = await import("../gif.ts");
 const { hasFfmpeg, saveCardVideo } = await import("../video.ts");
 const { applyCard, buildCardPrompt, loadCachedCard, parseCardJson, rollCard } = await import("../hybrid.ts");
+const { matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi } = await import("../tui-utils.ts");
 hooks.deregister();
 
 const theme = {
@@ -174,7 +148,7 @@ test("extracts dated user prompts and renders 2-sided trading card without width
     }
 
     const card = buildShareCard(stats, story);
-    assert.match(card, /PI WRAPPED · 2026/);
+    assert.match(card, /PI FOIL · 2026/);
     assert.doesNotMatch(card, /project-alpha|parser|revert|project-beta/);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -571,7 +545,7 @@ test("resolveExportDir handles XDG Downloads, ~/Downloads, ~/Desktop, headless c
   mkdirSync(cwd, { recursive: true });
 
   assert.equal(resolveExportDir({ home, cwd, envDir: "" }), cwd);
-  assert.equal(formatSavePath(join(cwd, "pi-wrapped-ABCD1234.mp4"), home, cwd), "./pi-wrapped-ABCD1234.mp4");
+  assert.equal(formatSavePath(join(cwd, "pi-foil-ABCD1234.mp4"), home, cwd), "./pi-foil-ABCD1234.mp4");
 
   const desktop = join(home, "Desktop");
   mkdirSync(desktop);
@@ -580,7 +554,7 @@ test("resolveExportDir handles XDG Downloads, ~/Downloads, ~/Desktop, headless c
   const downloads = join(home, "Downloads");
   mkdirSync(downloads);
   assert.equal(resolveExportDir({ home, cwd, envDir: "" }), downloads);
-  assert.equal(formatSavePath(join(downloads, "pi-wrapped-ABCD1234.png"), home, cwd), "~/Downloads/pi-wrapped-ABCD1234.png");
+  assert.equal(formatSavePath(join(downloads, "pi-foil-ABCD1234.png"), home, cwd), "~/Downloads/pi-foil-ABCD1234.png");
 
   const xdgDl = join(home, "Telechargements");
   mkdirSync(xdgDl);
@@ -588,6 +562,82 @@ test("resolveExportDir handles XDG Downloads, ~/Downloads, ~/Desktop, headless c
   writeFileSync(join(home, ".config", "user-dirs.dirs"), 'XDG_DOWNLOAD_DIR="$HOME/Telechargements"\n');
   assert.equal(resolveExportDir({ home, cwd, envDir: "" }), xdgDl);
 
+  // Explicit PI_WRAPPED_OUT_DIR override always wins
   const custom = join(root, "custom-out");
   assert.equal(resolveExportDir({ home, cwd, envDir: custom }), custom);
+});
+
+test("supports both Pi and Oh My Pi (omp) agent dir resolution, model facade, and zero-dep TUI utils", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "pi-wrapped-omp-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const piSessions = join(root, ".pi", "agent", "sessions");
+  const ompSessions = join(root, ".omp", "agent", "sessions");
+  mkdirSync(ompSessions, { recursive: true });
+
+  // When only ~/.omp/agent/sessions exists, auto-detects omp
+  assert.equal(
+    resolveAgentDir({ home: root, env: {}, argv: ["node", "script.js"], moduleUrl: "file:///tmp/x.ts" }),
+    join(root, ".omp", "agent"),
+  );
+
+  // When both exist, prefers ~/.pi/agent under Pi and ~/.omp/agent under omp
+  mkdirSync(piSessions, { recursive: true });
+  assert.equal(
+    resolveAgentDir({ home: root, env: {}, argv: ["node", "/usr/local/bin/pi"], moduleUrl: "file:///tmp/x.ts" }),
+    join(root, ".pi", "agent"),
+  );
+  assert.equal(
+    resolveAgentDir({ home: root, env: {}, argv: ["bun", "/usr/local/bin/omp"], moduleUrl: "file:///tmp/x.ts" }),
+    join(root, ".omp", "agent"),
+  );
+  assert.equal(
+    resolveAgentDir({ home: root, env: { PI_CODING_AGENT_DIR: join(root, "custom-agent") }, argv: ["bun", "omp"], moduleUrl: "file:///tmp/x.ts" }),
+    join(root, "custom-agent"),
+  );
+
+  // Zero-dependency TUI helpers work without @earendil-works/pi-tui
+  assert.equal(visibleWidth("\x1b[38;2;255;0;0mHELLO\x1b[0m"), 5);
+  assert.equal(plain(truncateToWidth("\x1b[36mFIRST-PRINCIPLES ENGINEER\x1b[0m", 10)), "FIRST-PRI…");
+  assert.ok(wrapTextWithAnsi("\x1b[37mone two three four five\x1b[0m", 10).every(l => visibleWidth(l) <= 10));
+  assert.equal(matchesKey("\x1b", "escape"), true);
+  assert.equal(matchesKey("\x1b[27u", "escape"), true);
+  assert.equal(matchesKey("\x1b[C", "right"), true);
+  assert.equal(matchesKey("\r", "enter"), true);
+
+  // Oh My Pi ctx.models facade works with rollCard
+  writeFileSync(join(ompSessions, "s1.jsonl"), makeSessionJsonl({
+    id: "omp-1",
+    cwd: "/Users/dev/project-alpha",
+    startIso: "2026-06-01T10:00:00.000Z",
+    turnIso: "2026-06-01T10:01:00.000Z",
+    prompt: "How does our scheduler prioritize background jobs?",
+  }));
+  const stats = await analyzePiSessions({ sessionsDir: ompSessions, year: 2026 });
+  const local = buildFallbackStory(stats);
+  const ompCtx = {
+    models: {
+      current: () => ({ id: "omp-model", name: "OMP Model", provider: "omp" }),
+      complete: async () => ({
+        content: [{
+          type: "text",
+          text: JSON.stringify({
+            archetype: "Runtime Engineer",
+            description: "You dissect execution loops until every boundary is crisp and predictable. Your work turns subtle concurrency details into calm, reliable tooling.",
+            motif: "circuit",
+            palette: "cyberpunk",
+            art: { spread: 60, alignment: 70, contrast: 80, echo: 50 },
+          }),
+        }],
+      }),
+    },
+  };
+  const prevDir = process.env.PI_CODING_AGENT_DIR;
+  process.env.PI_CODING_AGENT_DIR = join(root, ".omp", "agent");
+  t.after(() => {
+    if (prevDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = prevDir;
+  });
+  const card = await rollCard(ompCtx, stats, local, new AbortController().signal, true);
+  assert.equal(card.hero.personality, "Runtime Engineer");
+  assert.equal(card.hero.aiGenerated, true);
 });

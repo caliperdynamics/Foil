@@ -207,7 +207,5 @@ export async function analyzeAgents(selected: readonly Agent[], year: number, ho
     sessions: [...sessions.values()], availableYears: [year], totalFiles,
     filesParsed: totalFiles, scanMs: performance.now() - start, cacheHits: 0, filesSkippedByScope: 0,
   }, { year });
-  const brands = { codex: "CODEX FOIL", claude: "CLAUDE FOIL", gemini: "GEMINI FOIL", pi: "PI FOIL", omp: "PI FOIL" };
-  stats.brand = selected.length > 1 ? "FOIL" : brands[selected[0]];
   return stats;
 }

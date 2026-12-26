@@ -58,7 +58,9 @@ function buildCyberBottomRail(
     const pad = Math.max(0, inner - leftW);
     return tint(primary, "╰" + leftLead) + leftPart + tint(primary, "─".repeat(pad) + "╯");
   }
-  const clippedStats = truncateToWidth(statsLabel, availStats);
+  const fields = statsLabel.split(" · ");
+  while (fields.length && visibleWidth(fields.join(" · ")) > availStats) fields.shift();
+  const clippedStats = fields.join(" · ");
   const rightPart = ` ${clippedStats} `;
   const rightTail = "─";
   const mid = Math.max(1, inner - leftW - visibleWidth(rightPart) - rightTail.length);
@@ -298,7 +300,7 @@ async function openWrappedDeck(ctx: HostCommandContext): Promise<void> {
           : exportStatus
             ? exportStatus.toUpperCase()
             : slide === 0
-              ? `PI FOIL · ${stats.scopeLabel}`
+              ? `FOIL · ${stats.scopeLabel}`
               : `CARD BACK · ${stats.scopeLabel}`;
 
         const elapsedSinceEnter = Date.now() - slideEnteredAt;
@@ -324,7 +326,7 @@ async function openWrappedDeck(ctx: HostCommandContext): Promise<void> {
         for (let i = 0; i < bodyHeight; i++) {
           out.push(row(bodyLines[scrollOffset + i] ?? ""));
         }
-        const compactStats = formatBorderStats(stats).replace(" SESSIONS", " SESS").replace(" DAYS", "D");
+        const compactStats = formatBorderStats(stats, true).replace(" SESSIONS", " SESS").replace(" DAYS", "D");
         out.push(
           buildCyberBottomRail(
             width,

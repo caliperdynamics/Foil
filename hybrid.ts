@@ -267,7 +267,7 @@ export function applyCard(local: WrappedStory, raw: string, modelName?: string):
   };
   const backCard: Card = {
     eyebrow: "Card back",
-    title: `PI FOIL // ${hero.edition}`,
+    title: `FOIL // ${hero.edition}`,
     intro: "",
     rows: [],
   };

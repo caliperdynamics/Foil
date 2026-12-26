@@ -148,7 +148,7 @@ test("extracts dated user prompts and renders 2-sided trading card without width
     }
 
     const card = buildShareCard(stats, story);
-    assert.match(card, /PI FOIL · 2026/);
+    assert.match(card, /FOIL · 2026/);
     assert.doesNotMatch(card, /project-alpha|parser|revert|project-beta/);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -545,7 +545,7 @@ test("resolveExportDir handles XDG Downloads, ~/Downloads, ~/Desktop, headless c
   mkdirSync(cwd, { recursive: true });
 
   assert.equal(resolveExportDir({ home, cwd, envDir: "" }), cwd);
-  assert.equal(formatSavePath(join(cwd, "pi-foil-ABCD1234.mp4"), home, cwd), "./pi-foil-ABCD1234.mp4");
+  assert.equal(formatSavePath(join(cwd, "foil-ABCD1234.mp4"), home, cwd), "./foil-ABCD1234.mp4");
 
   const desktop = join(home, "Desktop");
   mkdirSync(desktop);
@@ -554,7 +554,7 @@ test("resolveExportDir handles XDG Downloads, ~/Downloads, ~/Desktop, headless c
   const downloads = join(home, "Downloads");
   mkdirSync(downloads);
   assert.equal(resolveExportDir({ home, cwd, envDir: "" }), downloads);
-  assert.equal(formatSavePath(join(downloads, "pi-foil-ABCD1234.png"), home, cwd), "~/Downloads/pi-foil-ABCD1234.png");
+  assert.equal(formatSavePath(join(downloads, "foil-ABCD1234.png"), home, cwd), "~/Downloads/foil-ABCD1234.png");
 
   const xdgDl = join(home, "Telechargements");
   mkdirSync(xdgDl);

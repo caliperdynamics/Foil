@@ -19,7 +19,7 @@ Works with **Pi**, **Oh My Pi**, **Codex**, **Claude Code** and **Gemini CLI**. 
 Install the CLI with Node.js 22.19+ and register the command for your agent. Run only the install lines you need.
 
 ```sh
-npm install -g github:caliperdynamics/pi-foil
+npm install -g github:caliperdynamics/foil
 foil install-skill codex
 foil install-skill claude
 foil install-skill gemini
@@ -40,14 +40,14 @@ foil --agent pi --year 2026
 foil --agent omp --out ./cards
 ```
 
-The default is a PNG for this calendar year. Use `--summary` to check counts before rendering. Combined cards count each active day once. Usage totals depend on the records each agent retains and can include cached tokens or overlapping histories. They are not billing totals.
+The default is a 10-second MP4 for this calendar year, or an animated GIF without FFmpeg. Use `--format png` for a still image. The standalone CLI selects one of eight local archetypes. For a model-written combined profile, invoke the skill and ask for a card across all agents. Use `--summary` to check counts before rendering. Combined cards count each active day once. Usage totals depend on the records each agent retains and can include cached tokens or overlapping histories. They are not billing totals.
 
 ### Pi and Oh My Pi
 
 **Pi**
 
 ```sh
-pi install https://github.com/caliperdynamics/pi-foil
+pi install https://github.com/caliperdynamics/foil
 ```
 
 Run `/reload` in Pi or open a new session, then enter `/foil`.
@@ -55,7 +55,7 @@ Run `/reload` in Pi or open a new session, then enter `/foil`.
 **Oh My Pi**
 
 ```sh
-omp plugin install github:caliperdynamics/pi-foil
+omp plugin install github:caliperdynamics/foil
 ```
 
 Open `omp` and enter `/foil`. The built-in `/wrapped` command stays available.
@@ -87,7 +87,7 @@ Install [FFmpeg](https://ffmpeg.org/) for a 10-second MP4 at 30 fps. Without it,
 
 On macOS, run `brew install ffmpeg`. On Ubuntu or Debian, run `sudo apt install ffmpeg`.
 
-Look for `pi-foil-<edition>` in Downloads. Foil tries Desktop and then the current directory if needed. Set `PI_FOIL_OUT_DIR` to choose another folder.
+Look for `foil-<edition>` in Downloads. Foil tries Desktop and then the current directory if needed. Set `FOIL_OUT_DIR` to choose another folder.
 
 </details>
 
@@ -105,8 +105,8 @@ Review the profile and stats on your card before sharing it.
 <summary>Local development and installation from source</summary>
 
 ```sh
-git clone https://github.com/caliperdynamics/pi-foil.git
-cd pi-foil
+git clone https://github.com/caliperdynamics/foil.git
+cd foil
 npm install
 npm test
 ```

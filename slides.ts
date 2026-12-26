@@ -256,7 +256,7 @@ export function renderSlide(opts: RenderSlideOptions): string[] {
 }
 
 export function buildShareCard(stats: WrappedStats, story: WrappedStory): string {
-  const heading = `PI FOIL · ${stats.scopeLabel.toUpperCase()}`;
+  const heading = `FOIL · ${stats.scopeLabel.toUpperCase()}`;
   const h = story.hero;
   if (!h) return heading + "\nNo prompts yet.";
   return [

@@ -42,14 +42,14 @@ export function formatCompactTokens(n: number): string {
   return String(n);
 }
 
-export function formatBorderStats(stats: WrappedStats): string {
+export function formatBorderStats(stats: WrappedStats, compact = false): string {
   const parts = [
     `${stats.sessions.toLocaleString("en-US")} SESSIONS`,
     `${stats.activeDays} DAYS`,
     `${stats.prompts.length.toLocaleString("en-US")} PROMPTS`,
   ];
   const tok = stats.metadata?.tokens.total ?? 0;
-  if (tok > 0) parts.push(`${formatCompactTokens(tok)} TOK`);
+  if (tok > 0) parts.push(`${compact ? formatCompactTokens(tok) : tok.toLocaleString("en-US")} TOKENS`);
   return parts.join(" · ");
 }
 
@@ -66,32 +66,40 @@ function escXml(s: string): string {
     .replace(/'/g, "&apos;");
 }
 
-// Wrap all words cleanly without ever truncating with ellipsis.
-function wrapAllLines(text: string, maxChars: number): string[] {
-  const words = text.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/[—–]/g, "-").split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
-  const lines: string[] = [];
-  let cur = "";
-  for (const word of words) {
-    const next = cur ? `${cur} ${word}` : word;
-    if (next.length <= maxChars || !cur) {
-      cur = next;
-    } else {
-      lines.push(cur);
-      cur = word;
-    }
-  }
-  if (cur) lines.push(cur);
-  return lines;
+// Measure with the same font files and shaping engine as the final SVG.
+function textWidth(text: string, size: number, weight: number, spacing = 0): number {
+  const family = weight === 700 ? "Saira Condensed" : "Saira";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16384" height="256">
+    <text y="150" font-family="${family}" font-weight="${weight}" font-size="${size}" letter-spacing="${spacing}">${escXml(text)}</text></svg>`;
+  const box = new Resvg(svg, { font: { fontFiles: FONT_FILES, loadSystemFonts: !FONT_FILES.length } }).getBBox();
+  return box ? box.width + Math.abs(box.x) + spacing : 0;
 }
 
-function fitDescription(desc: string): { lines: string[]; fontSize: number; lineStep: number } {
-  const four = wrapAllLines(desc, 56);
-  if (four.length <= 4) return { lines: four, fontSize: 32, lineStep: 44 };
-  const five = wrapAllLines(desc, 64);
-  if (five.length <= 5) return { lines: five, fontSize: 28, lineStep: 38 };
-  const six = wrapAllLines(desc, 72);
-  return { lines: six, fontSize: 25, lineStep: 34 };
+function fitDescription(desc: string) {
+  const words = desc.trim().split(/\s+/);
+  for (const fontSize of [32, 28, 25, 22]) {
+    const lineStep = Math.ceil(fontSize * 1.36);
+    const fits = (line: string) => textWidth(line, fontSize, 400) <= CARD_W - 172;
+    const lines: string[] = [];
+    let line = "";
+    for (const word of words) {
+      const next = line ? line + " " + word : word;
+      if (fits(next)) { line = next; continue; }
+      if (line) lines.push(line);
+      line = word;
+      // Split only a single word too wide to fit on its own.
+      if (!fits(word)) {
+        line = "";
+        for (const ch of word) {
+          if (line && !fits(line + ch)) { lines.push(line); line = ""; }
+          line += ch;
+        }
+      }
+    }
+    if (line) lines.push(line);
+    if (lines.length * lineStep <= 210 || fontSize === 22) return { lines, fontSize, lineStep };
+  }
+  throw new Error("No profile font sizes configured");
 }
 
 function chunk(name: string, data: Buffer) {
@@ -217,10 +225,11 @@ function buildFrontInnerGroup(stats: WrappedStats, hero: Hero, artDataUri: strin
   const cHighlight = rgbCss(pal.highlight);
 
   const title = (hero.personality || hero.name).toUpperCase();
-  const titleSize = Math.max(46, Math.min(98, Math.floor(860 / (Math.max(1, title.length) * 0.505 + 0.55))));
+  let titleSize = Math.max(46, Math.min(98, Math.floor(860 / (Math.max(1, title.length) * 0.505 + 0.55))));
   const titleLetterSpacing = titleSize >= 86 ? 4 : titleSize >= 70 ? 3 : 2;
+  while (titleSize > 1 && textWidth(title, titleSize, 700, titleLetterSpacing) > CARD_W - 180) titleSize--;
   const subLabel = `ENGINEERING ARCHETYPE // ${stats.scopeLabel}`;
-  const badgeText = `${stats.brand ?? "PI FOIL"} · ${stats.scopeLabel}`;
+  const badgeText = `FOIL · ${stats.scopeLabel}`;
   const badgeW = Math.max(244, badgeText.length * 14 + 54);
   const bx1 = CARD_W - 46;
   const bx0 = bx1 - badgeW;
@@ -236,7 +245,14 @@ function buildFrontInnerGroup(stats: WrappedStats, hero: Hero, artDataUri: strin
   const edX0 = 148;
   const edX1 = edX0 + edW;
   const statsStr = formatBorderStats(stats);
-  const statSize = statsStr.length > 42 ? 17 : 20;
+  const statWidth = CARD_W - 54 - (CARD_W * 0.415 + 32);
+  const fields = statsStr.split(" · ");
+  const rows = textWidth(statsStr, 19, 500, 1.8) <= statWidth
+    ? [statsStr] : [fields.slice(0, 2).join(" · "), fields.slice(2).join(" · ")];
+  let statSize = 20;
+  while (statSize > 1 && rows.some(row => textWidth(row, statSize, 500, 1.8) > statWidth)) statSize--;
+  const statsText = rows.map((row, i) =>
+    `<tspan x="${CARD_W - 54}" y="${footY + 22 + (rows.length === 1 ? 0 : i * 28 - 14)}">${row}</tspan>`).join("");
 
   const paraTspans = fitted.lines
     .map((line, i) => `<tspan x="86" y="${paraTopY + i * fitted.lineStep}">${escXml(line)}</tspan>`)
@@ -312,7 +328,7 @@ function buildFrontInnerGroup(stats: WrappedStats, hero: Hero, artDataUri: strin
     ${buildBarcodeSvg(hero.seed, edX0 + 20, footY + 31, edW - 24, cPrimary)}
     ${buildReticleSvg(CARD_W * 0.415, footY + 15, 26, cPrimary)}
 
-    <text x="${CARD_W - 54}" y="${footY + 22}" text-anchor="end" font-family="Saira" font-weight="500" font-size="${statSize}" letter-spacing="1.8" fill="${cHighlight}" opacity="0.90" filter="url(#${idPrefix}TextSh)">${escXml(statsStr)}</text>
+    <text x="${CARD_W - 54}" y="${footY + 22}" text-anchor="end" font-family="Saira" font-weight="500" font-size="${statSize}" letter-spacing="1.8" fill="${cHighlight}" opacity="0.90" filter="url(#${idPrefix}TextSh)">${statsText}</text>
   </g>
   <rect x="8" y="8" width="${CARD_W - 16}" height="${CARD_H - 16}" rx="54" ry="54" fill="none" stroke="${cPrimary}" stroke-width="2" opacity="0.45"/>`;
 }
@@ -466,7 +482,7 @@ function readXdgDownloadDir(home: string): string | null {
 
 /**
  * Resolves the best writable export directory without creating surprise folders:
- *   1. PI_FOIL_OUT_DIR (or PI_WRAPPED_OUT_DIR) env override (if set)
+ *   1. FOIL_OUT_DIR env override (if set)
  *   2. Linux XDG_DOWNLOAD_DIR (from ~/.config/user-dirs.dirs, e.g. localized Downloads)
  *   3. ~/Downloads (macOS / Windows / standard Linux — only if it exists & is writable)
  *   4. ~/Desktop (if it exists & is writable)
@@ -474,7 +490,7 @@ function readXdgDownloadDir(home: string): string | null {
  *   6. Home directory fallback
  */
 export function resolveExportDir(opts?: { home?: string; cwd?: string; envDir?: string }): string {
-  const envDir = opts?.envDir ?? process.env.PI_FOIL_OUT_DIR ?? process.env.PI_WRAPPED_OUT_DIR;
+  const envDir = opts?.envDir ?? process.env.FOIL_OUT_DIR ?? process.env.PI_FOIL_OUT_DIR ?? process.env.PI_WRAPPED_OUT_DIR;
   if (envDir && envDir.trim()) return envDir.trim();
 
   const home = opts?.home ?? homedir();
@@ -508,7 +524,7 @@ export function saveCard(
   dir = resolveExportDir(),
 ) {
   mkdirSync(dir, { recursive: true });
-  const name = `pi-foil-${hero.edition}.png`;
+  const name = `foil-${hero.edition}.png`;
   const data = spreadPng(stats, hero);
   const path = join(dir, name);
   try {

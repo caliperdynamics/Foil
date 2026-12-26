@@ -12,7 +12,7 @@ import { saveCardVideo } from "./dist/video.js";
 const help = `foil --agent pi|omp|codex|claude|gemini  or  foil --all
   --year YYYY         Local calendar year (defaults to this year)
   --out DIR           Export folder (defaults to Downloads)
-  --format png|video|both   Default png. Video falls back to GIF without FFmpeg.
+  --format png|video|both   Default video. Video falls back to GIF without FFmpeg.
   --summary           Print aggregate JSON without saving a card
   --design            Read a design JSON object from stdin
   foil install-skill codex|claude|gemini`;
@@ -20,7 +20,7 @@ const help = `foil --agent pi|omp|codex|claude|gemini  or  foil --all
 async function run() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     agent: { type: "string" }, all: { type: "boolean" }, year: { type: "string" },
-    format: { type: "string", default: "png" }, out: { type: "string" },
+    format: { type: "string", default: "video" }, out: { type: "string" },
     design: { type: "boolean" }, summary: { type: "boolean" }, help: { type: "boolean", short: "h" },
   }});
   if (values.help || process.argv.length === 2) return console.log(help);

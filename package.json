@@ -1,12 +1,12 @@
 {
-  "name": "@caliperdynamics/pi-foil",
+  "name": "@caliperdynamics/foil",
   "version": "1.0.0",
   "description": "Turn a year of Pi, Oh My Pi, Codex, Claude Code and Gemini CLI sessions into a holographic trading card.",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/caliperdynamics/pi-foil.git"
+    "url": "https://github.com/caliperdynamics/foil.git"
   },
   "keywords": [
     "pi-package",

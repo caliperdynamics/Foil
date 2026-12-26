@@ -80,10 +80,35 @@ test("skill installs are explicit and never overwrite existing skills", t => {
 });
 test("Codex design renders a genuine spread", t => {
   const {cli, home} = sample(t);
-  const result = cli(["--agent","codex","--year","2026","--design","--out",home],
+  const result = cli(["--agent","codex","--year","2026","--design","--format","png","--out",home],
     JSON.stringify({ archetype:"Test Pilot",description:"You ask why.",motif:"prism" }));
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout,/Test Pilot/);
   const png = readFileSync(result.stdout.trim().split("\n").at(-1));
   assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)], [2280,1620]);
+});
+
+test("CLI defaults to video and uses the Foil filename", t => {
+  const {cli, home} = sample(t);
+  const result = cli(["--agent","codex","--year","2026","--out",home]);
+  assert.equal(result.status, 0, result.stderr);
+  const path = result.stdout.trim().split("\n").at(-1);
+  assert.match(path, /[/\\]foil-[A-F0-9]{8}\.(mp4|gif)$/);
+  assert.ok(readFileSync(path).length > 1000);
+});
+
+test("card shows the exact token count with complete labels", async t => {
+  const {home} = sample(t);
+  const {buildSpreadSvg} = await import("../dist/export.js");
+  const {buildFallbackStory} = await import("../dist/story.js");
+  const stats = await analyzeAgents(agents,2026,home,{});
+  const {hero} = buildFallbackStory(stats);
+  stats.sessions = 479;
+  stats.activeDays = 70;
+  stats.prompts.length = 4016;
+  stats.metadata.tokens.total = 4178123456;
+  const svg = buildSpreadSvg(stats,hero,false);
+  assert.match(svg,/479 SESSIONS · 70 DAYS<\/tspan>/);
+  assert.match(svg,/4,016 PROMPTS · 4,178,123,456 TOKENS<\/tspan>/);
+  assert.match(svg,/>FOIL · 2026</);
 });

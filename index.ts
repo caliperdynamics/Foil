@@ -4,7 +4,7 @@ import { formatBorderStats, formatSavePath, saveCard } from "./export.js";
 import { loadCachedCard, resolveActiveModel, rollCard } from "./hybrid.js";
 import { buildShareCard, renderSlide, SLIDE_COUNT, type StoryLoadState } from "./slides.js";
 import { buildFallbackStory } from "./story.js";
-import { matchesKey, truncateToWidth, visibleWidth } from "./tui-utils.js";
+import { decodeKeyChar, isKeyRelease, matchesKey, truncateToWidth, visibleWidth } from "./tui-utils.js";
 import type { HostCommandContext, HostExtensionAPI, HostTheme } from "./types.js";
 import { saveCardVideo } from "./video.js";
 
@@ -361,8 +361,11 @@ async function openWrappedDeck(ctx: HostCommandContext): Promise<void> {
         return out.map((l) => truncateToWidth(l, width, ""));
       },
       handleInput(key) {
+        if (isKeyRelease(key)) return;
+        const ch = decodeKeyChar(key).toLowerCase();
+
         if (saveMenuOpen) {
-          if (matchesKey(key, "escape") || key === "s" || key === "S" || key === "q" || key === "Q") {
+          if (matchesKey(key, "escape") || ch === "s" || ch === "q") {
             saveMenuOpen = false;
             tui.requestRender();
             return;
@@ -371,60 +374,70 @@ async function openWrappedDeck(ctx: HostCommandContext): Promise<void> {
             cleanup();
             return done(undefined);
           }
-          if (matchesKey(key, "left") || matchesKey(key, "right") || matchesKey(key, "tab") || key === "h" || key === "l") {
+          if (
+            matchesKey(key, "left") ||
+            matchesKey(key, "right") ||
+            matchesKey(key, "up") ||
+            matchesKey(key, "down") ||
+            matchesKey(key, "tab") ||
+            ch === "h" ||
+            ch === "l" ||
+            ch === "j" ||
+            ch === "k"
+          ) {
             saveChoice = saveChoice === 0 ? 1 : 0;
             tui.requestRender();
             return;
           }
-          if (key === "1" || key === "v" || key === "V") return triggerSaveVideo();
-          if (key === "2" || key === "p" || key === "P") return triggerSavePng();
-          if (matchesKey(key, "enter") || matchesKey(key, "space") || key === " ") {
+          if (ch === "1" || ch === "v") return triggerSaveVideo();
+          if (ch === "2" || ch === "p") return triggerSavePng();
+          if (matchesKey(key, "enter") || matchesKey(key, "space")) {
             return saveChoice === 0 ? triggerSaveVideo() : triggerSavePng();
           }
           return;
         }
-        if (matchesKey(key, "escape") || matchesKey(key, "ctrl+c") || key === "q" || key === "Q") {
+        if (matchesKey(key, "escape") || matchesKey(key, "ctrl+c") || ch === "q") {
           cleanup();
           return done(undefined);
         }
         if (storyState.status === "loading") return;
-        if (matchesKey(key, "space") || key === " ") return goTo(slide ? 0 : 1);
-        if (key === "s" || key === "S") {
+        if (matchesKey(key, "space")) return goTo(slide ? 0 : 1);
+        if (ch === "s") {
           if (!storyState.story.hero || exportStatus) return;
           saveChoice = 0;
           saveMenuOpen = true;
           tui.requestRender();
           return;
         }
-        if (key === "v" || key === "V") {
+        if (ch === "v") {
           return triggerSaveVideo();
         }
-        if (matchesKey(key, "right") || matchesKey(key, "enter") || key === "l") {
+        if (matchesKey(key, "right") || matchesKey(key, "enter") || ch === "l") {
           return goTo(slide + 1);
         }
-        if (matchesKey(key, "left") || matchesKey(key, "backspace") || key === "h") {
+        if (matchesKey(key, "left") || matchesKey(key, "backspace") || ch === "h") {
           return goTo(slide - 1);
         }
-        if (matchesKey(key, "down") || key === "j") {
+        if (matchesKey(key, "down") || ch === "j") {
           scrollOffset = Math.min(maxScroll, scrollOffset + 1);
           tui.requestRender();
           return;
         }
-        if (matchesKey(key, "up") || key === "k") {
+        if (matchesKey(key, "up") || ch === "k") {
           scrollOffset = Math.max(0, Math.min(maxScroll, scrollOffset - 1));
           tui.requestRender();
           return;
         }
-        if (key === "1" || key === "2") {
-          return goTo(Number(key) - 1);
+        if (ch === "1" || ch === "2") {
+          return goTo(Number(ch) - 1);
         }
-        if (key === "p" || key === "P") {
+        if (ch === "p") {
           paused = !paused;
           lastTick = Date.now();
           tui.requestRender();
           return;
         }
-        if (key === "r" || key === "R") {
+        if (ch === "r") {
           runCardGeneration(true);
           return;
         }

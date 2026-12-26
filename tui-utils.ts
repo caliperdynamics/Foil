@@ -133,29 +133,111 @@ export function wrapTextWithAnsi(text: string, maxWidth: number): string[] {
   return lines.length ? lines : [""];
 }
 
+const LOCK_MASK = 64 | 128; // Caps Lock + Num Lock
+const CTRL_MOD = 4;
+
+export function isKeyRelease(data: string): boolean {
+  if (!data || data.includes("\x1b[200~")) return false;
+  return (
+    data.includes(":3u") ||
+    data.includes(":3~") ||
+    data.includes(":3A") ||
+    data.includes(":3B") ||
+    data.includes(":3C") ||
+    data.includes(":3D") ||
+    data.includes(":3H") ||
+    data.includes(":3F")
+  );
+}
+
+interface ParsedKittyKey {
+  codepoint: number;
+  modifier: number;
+  eventType: number; // 1=press, 2=repeat, 3=release
+}
+
+function parseKittyKey(data: string): ParsedKittyKey | null {
+  const csiU = data.match(/^\x1b\[(\d+)(?::\d*)?(?::\d+)?(?:;(\d+))?(?::(\d+))?u$/);
+  if (csiU) {
+    const codepoint = parseInt(csiU[1], 10);
+    const modValue = csiU[2] ? parseInt(csiU[2], 10) : 1;
+    const eventType = csiU[3] ? parseInt(csiU[3], 10) : 1;
+    return { codepoint, modifier: (modValue - 1) & ~LOCK_MASK, eventType };
+  }
+  const arrow = data.match(/^\x1b\[1;(\d+)(?::(\d+))?([ABCD])$/);
+  if (arrow) {
+    const modValue = parseInt(arrow[1], 10);
+    const eventType = arrow[2] ? parseInt(arrow[2], 10) : 1;
+    const map: Record<string, number> = { A: -1, B: -2, C: -3, D: -4 };
+    return { codepoint: map[arrow[3]], modifier: (modValue - 1) & ~LOCK_MASK, eventType };
+  }
+  return null;
+}
+
+/**
+ * Decodes a single printable ASCII character from either raw input ("p")
+ * or a Kitty CSI-u sequence ("\x1b[112;1:1u"). Returns "" for releases or non-char keys.
+ */
+export function decodeKeyChar(data: string): string {
+  if (!data || isKeyRelease(data)) return "";
+  if (data.length === 1 && data >= " " && data <= "~") return data;
+  const k = parseKittyKey(data);
+  if (!k || k.eventType === 3) return "";
+  // Allow unmodified or Shift-only printable ASCII
+  if ((k.modifier & ~1) !== 0) return "";
+  if (k.codepoint >= 32 && k.codepoint <= 126) {
+    const ch = String.fromCharCode(k.codepoint);
+    return (k.modifier & 1) ? ch.toUpperCase() : ch;
+  }
+  return "";
+}
+
 export function matchesKey(data: string, keyName: string): boolean {
+  if (!data || isKeyRelease(data)) return false;
+  const k = parseKittyKey(data);
+
   switch (keyName) {
     case "escape":
-      return data === "\x1b" || data === "\x1b[27u" || data === "\x1b[27;1u";
+      return data === "\x1b" || (k !== null && k.codepoint === 27 && k.modifier === 0);
     case "ctrl+c":
-      return data === "\x03" || data === "\x1b[99;5u";
+      return data === "\x03" || (k !== null && (k.codepoint === 99 || k.codepoint === 67) && k.modifier === CTRL_MOD);
     case "enter":
-      return data === "\r" || data === "\n" || data === "\x1b[13u" || data === "\x1b[13;1u";
+      return (
+        data === "\r" ||
+        data === "\n" ||
+        (k !== null && (k.codepoint === 13 || k.codepoint === 57414) && k.modifier === 0)
+      );
     case "space":
-      return data === " " || data === "\x1b[32u" || data === "\x1b[32;1u";
+      return data === " " || (k !== null && k.codepoint === 32 && k.modifier === 0);
     case "tab":
-      return data === "\t" || data === "\x1b[9u" || data === "\x1b[9;1u";
+      return data === "\t" || (k !== null && k.codepoint === 9 && k.modifier === 0);
     case "backspace":
-      return data === "\x7f" || data === "\x08" || data === "\x1b[127u";
+      return data === "\x7f" || data === "\x08" || (k !== null && k.codepoint === 127 && k.modifier === 0);
     case "up":
-      return data === "\x1b[A" || data === "\x1bOA" || data === "\x1b[1;1A";
+      return (
+        data === "\x1b[A" ||
+        data === "\x1bOA" ||
+        (k !== null && (k.codepoint === -1 || k.codepoint === 57419) && k.modifier === 0)
+      );
     case "down":
-      return data === "\x1b[B" || data === "\x1bOB" || data === "\x1b[1;1B";
+      return (
+        data === "\x1b[B" ||
+        data === "\x1bOB" ||
+        (k !== null && (k.codepoint === -2 || k.codepoint === 57420) && k.modifier === 0)
+      );
     case "right":
-      return data === "\x1b[C" || data === "\x1bOC" || data === "\x1b[1;1C";
+      return (
+        data === "\x1b[C" ||
+        data === "\x1bOC" ||
+        (k !== null && (k.codepoint === -3 || k.codepoint === 57418) && k.modifier === 0)
+      );
     case "left":
-      return data === "\x1b[D" || data === "\x1bOD" || data === "\x1b[1;1D";
+      return (
+        data === "\x1b[D" ||
+        data === "\x1bOD" ||
+        (k !== null && (k.codepoint === -4 || k.codepoint === 57417) && k.modifier === 0)
+      );
     default:
-      return data === keyName;
+      return data === keyName || decodeKeyChar(data) === keyName;
   }
 }

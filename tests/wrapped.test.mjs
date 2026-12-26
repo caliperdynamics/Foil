@@ -24,7 +24,7 @@ const { buildSpreadSvg, cardPng, formatSavePath, resolveExportDir, spreadPng } =
 const { cardGif } = await import("../gif.ts");
 const { hasFfmpeg, saveCardVideo } = await import("../video.ts");
 const { applyCard, buildCardPrompt, loadCachedCard, parseCardJson, rollCard } = await import("../hybrid.ts");
-const { matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi } = await import("../tui-utils.ts");
+const { decodeKeyChar, isKeyRelease, matchesKey, truncateToWidth, visibleWidth, wrapTextWithAnsi } = await import("../tui-utils.ts");
 hooks.deregister();
 
 const theme = {
@@ -601,8 +601,16 @@ test("supports both Pi and Oh My Pi (omp) agent dir resolution, model facade, an
   assert.ok(wrapTextWithAnsi("\x1b[37mone two three four five\x1b[0m", 10).every(l => visibleWidth(l) <= 10));
   assert.equal(matchesKey("\x1b", "escape"), true);
   assert.equal(matchesKey("\x1b[27u", "escape"), true);
+  assert.equal(matchesKey("\x1b[27;1:1u", "escape"), true);
   assert.equal(matchesKey("\x1b[C", "right"), true);
+  assert.equal(matchesKey("\x1b[1;1:1C", "right"), true);
+  assert.equal(matchesKey("\x1b[1;129:1D", "left"), true);
+  assert.equal(matchesKey("\x1b[1;1:3C", "right"), false);
+  assert.equal(isKeyRelease("\x1b[1;1:3C"), true);
   assert.equal(matchesKey("\r", "enter"), true);
+  assert.equal(matchesKey("\x1b[13;1:1u", "enter"), true);
+  assert.equal(decodeKeyChar("\x1b[112;1:1u"), "p");
+  assert.equal(decodeKeyChar("\x1b[112;1:3u"), "");
 
   // Oh My Pi ctx.models facade works with rollCard
   writeFileSync(join(ompSessions, "s1.jsonl"), makeSessionJsonl({

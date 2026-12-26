@@ -8,9 +8,11 @@ Foil turns a year of your coding agent history into a personalized holographic t
 
 Works with **Pi** and **Oh My Pi**.
 
-[![Watch a Foil pack open to reveal a set of cards and the First-Principles Engineer](assets/launch-cover.webp)](https://raw.githubusercontent.com/caliperdynamics/pi-foil/main/assets/foil-arcade.mp4)
-
-[▶ Watch the pack opening with sound · 11 seconds](https://raw.githubusercontent.com/caliperdynamics/pi-foil/main/assets/foil-arcade.mp4)
+<p align="center">
+  <img src="assets/pack.webp" width="400" alt="A Foil pack tears open and the cards fan out to reveal the First-Principles Engineer">
+  <br>
+  <a href="https://raw.githubusercontent.com/caliperdynamics/pi-foil/main/assets/foil-arcade.mp4">Download with sound</a> · MP4 · 11 seconds
+</p>
 
 ## Pull your card
 

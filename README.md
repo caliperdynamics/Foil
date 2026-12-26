@@ -4,7 +4,7 @@
 
 Remember collecting trading cards as a kid? Now you get to be on one.
 
-Foil turns a year of your coding agent history into a personalized holographic trading card, complete with your engineering archetype, unique artwork, and a slightly concerning token count.
+Foil turns a year of your coding agent history into a personalized holographic trading card, featuring your engineering archetype, original artwork, and your stats for the year.
 
 Works with **Pi** and **Oh My Pi**.
 

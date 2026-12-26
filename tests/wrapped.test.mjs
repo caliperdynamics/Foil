@@ -580,18 +580,18 @@ test("supports both Pi and Oh My Pi (omp) agent dir resolution, model facade, an
     join(root, ".omp", "agent"),
   );
 
-  // When both exist, prefers ~/.pi/agent under Pi and ~/.omp/agent under omp
+  // When both exist, prefers ~/.pi/agent under Pi and ~/.omp/agent under omp (including compiled Bun binary names)
   mkdirSync(piSessions, { recursive: true });
   assert.equal(
-    resolveAgentDir({ home: root, env: {}, argv: ["node", "/usr/local/bin/pi"], moduleUrl: "file:///tmp/x.ts" }),
+    resolveAgentDir({ home: root, env: {}, argv: ["node", "/usr/local/bin/pi"], execPath: "/usr/local/bin/node", moduleUrl: "file:///tmp/x.ts" }),
     join(root, ".pi", "agent"),
   );
   assert.equal(
-    resolveAgentDir({ home: root, env: {}, argv: ["bun", "/usr/local/bin/omp"], moduleUrl: "file:///tmp/x.ts" }),
+    resolveAgentDir({ home: root, env: {}, argv: ["bun", "/$bunfs/root/omp-darwin-arm64"], execPath: "/Users/dev/.local/bin/omp", moduleUrl: "file:///tmp/x.ts" }),
     join(root, ".omp", "agent"),
   );
   assert.equal(
-    resolveAgentDir({ home: root, env: { PI_CODING_AGENT_DIR: join(root, "custom-agent") }, argv: ["bun", "omp"], moduleUrl: "file:///tmp/x.ts" }),
+    resolveAgentDir({ home: root, env: { PI_CODING_AGENT_DIR: join(root, "custom-agent") }, argv: ["bun", "omp"], execPath: "/Users/dev/.local/bin/omp", moduleUrl: "file:///tmp/x.ts" }),
     join(root, "custom-agent"),
   );
 

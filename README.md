@@ -10,8 +10,6 @@ Works with **Pi** and **Oh My Pi**.
 
 <p align="center">
   <img src="assets/pack.webp" width="400" alt="A Foil pack tears open and the cards fan out to reveal the First-Principles Engineer">
-  <br>
-  <a href="https://raw.githubusercontent.com/caliperdynamics/pi-foil/main/assets/foil-arcade.mp4">Download with sound</a> · MP4 · 11 seconds
 </p>
 
 ## Pull your card

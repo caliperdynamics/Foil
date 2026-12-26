@@ -79,7 +79,7 @@ export function deriveProjectName(cwd: string, filePath: string): string {
   return segments.at(-1) || "unknown";
 }
 
-function collectJsonlFiles(rootDir: string): Array<{ filePath: string; mtimeMs: number; size: number }> {
+export function collectJsonlFiles(rootDir: string): Array<{ filePath: string; mtimeMs: number; size: number }> {
   const out: Array<{ filePath: string; mtimeMs: number; size: number }> = [];
   if (!existsSync(rootDir)) return out;
 
@@ -372,7 +372,7 @@ function classifyLineHead(head: Buffer): LineKind {
  * Avoids UTF-8 decoding and JSON.parse on toolResult, system, and custom lines
  * while extracting scrubbed user prompts and lightweight session metadata.
  */
-export async function parseSessionFile(filePath: string, mtimeMs: number, size: number): Promise<CachedSession | null> {
+export async function parseSessionFile(filePath: string, mtimeMs: number, size: number, scopeYear?: number): Promise<CachedSession | null> {
   const prompts: CachedPrompt[] = [];
   let cwd = "";
   let title = "";
@@ -395,7 +395,7 @@ export async function parseSessionFile(filePath: string, mtimeMs: number, size: 
 
   const handleAssistantLine = (line: Buffer) => {
     const meta = parseAssistantFast(line);
-    if (!meta) return;
+    if (!meta || (scopeYear && meta.ts && new Date(meta.ts).getFullYear() !== scopeYear)) return;
     assistantTurns++;
     toolCalls += meta.toolCalls;
     generationMs += meta.durationMs;
@@ -438,6 +438,8 @@ export async function parseSessionFile(filePath: string, mtimeMs: number, size: 
     }
     if (type !== "message" || !entry.message) return;
     const msg = entry.message;
+    const eventTs = parseTimestamp(msg.timestamp) ?? parseTimestamp(entry.timestamp);
+    if (scopeYear && eventTs && new Date(eventTs).getFullYear() !== scopeYear) return;
     if (msg.role === "user") {
       const ts = parseTimestamp(msg.timestamp) ?? parseTimestamp(entry.timestamp);
       if (!ts || !Number.isFinite(new Date(ts).getTime())) return;

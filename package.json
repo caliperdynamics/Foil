@@ -1,7 +1,7 @@
 {
   "name": "@caliperdynamics/pi-foil",
   "version": "1.0.0",
-  "description": "Your Pi sessions hold enough information about you to say what kind of engineer you are. Pull your collectible 2-sided foil engineering archetype trading card.",
+  "description": "Turn a year of Pi, Oh My Pi, Codex, Claude Code and Gemini CLI sessions into a holographic trading card.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -10,6 +10,9 @@
   },
   "keywords": [
     "pi-package",
+    "codex",
+    "claude-code",
+    "gemini-cli",
     "pi-extension",
     "pi-coding-agent",
     "oh-my-pi",
@@ -21,7 +24,11 @@
     "*.ts",
     "fonts/*",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "dist/",
+    "cli.mjs",
+    "build.mjs",
+    "skills/"
   ],
   "pi": {
     "extensions": [
@@ -34,10 +41,15 @@
     ]
   },
   "scripts": {
-    "test": "node --test tests/wrapped.test.mjs"
+    "build": "node --disable-warning=ExperimentalWarning build.mjs",
+    "prepare": "npm run build",
+    "test": "npm run build && node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "gifenc": "^1.0.3"
+  },
+  "bin": {
+    "foil": "cli.mjs"
   }
 }

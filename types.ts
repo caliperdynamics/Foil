@@ -86,6 +86,7 @@ export interface ScanMetrics {
 }
 
 export interface WrappedStats {
+  brand?: string;
   scopeLabel: string;
   year: number | null;
   availableYears: number[];

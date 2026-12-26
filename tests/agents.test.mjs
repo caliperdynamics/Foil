@@ -1,0 +1,89 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { analyzeAgents, agents } from "../dist/agents.js";
+
+function sample(t) {
+  const home = mkdtempSync(join(tmpdir(), "foil-test-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  function log(path, rows) {
+    const file = join(home, path + ".jsonl");
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, rows.map(r => JSON.stringify({ timestamp: "2026-04-01T12:00:00", ...r })).join("\n") + "\n{");
+  }
+  const usage = n => ({ type: "event_msg", payload: { type: "token_count", info: { total_token_usage: { total_tokens: n } } } });
+  const codex = [
+    { type: "session_meta", payload: { id: "same" } },
+    { ...usage(500), timestamp: "2025-12-31T23:59:59" },
+    { type: "response_item", payload: { type: "message", role: "user", content: [{ type: "input_text", text: "duplicate" }] } },
+    { type: "event_msg", payload: { type: "user_message", message: "why sample-private?" } },
+    { type: "response_item", payload: { type: "function_call" } },
+    usage(520), usage(520), usage(550),
+  ];
+  log(".codex/sessions/2026/04/01/rollout-test", codex);
+  log(".codex/archived_sessions/duplicate", codex);
+  log(".codex/sessions/sub", [{ type:"session_meta", payload:{source:{subagent:{}}} }, codex[3]]);
+  const assistant = output_tokens => ({ type: "assistant", message: { id: "part", usage: { input_tokens: 7, output_tokens, cache_read_input_tokens: 3 } } });
+  log(".claude/projects/test/main", [
+    { type: "user", sessionId: "same", message: { content: [{ type: "text", text: "only fix this" }] } },
+    { type: "user", message: { content: [{ type: "tool_result", content: "ignore" }] } },
+    { type: "user", isMeta: true, message: { content: "internal" } },
+    assistant(1), assistant(5),
+  ]);
+  log(".gemini/tmp/demo/chats/session-one", [
+    { sessionId: "same" },
+    { id: "1", type: "user", content: [{ text: "What is this?" }] },
+    { id: "2", type: "gemini", tokens: {total: 12}, toolCalls: [{id: "tool"}] },
+  ]);
+  for (const source of ["pi","omp"]) log("." + source + "/agent/sessions/test", [
+    {type:"session",id:"same"},
+    {type:"message",timestamp:"2025-10-10T12:00:00",message:{role:"assistant",usage:{totalTokens:1000}}},
+    {type:"message",message:{role:"user", content:"Check this."}},
+  ]);
+  return { home, log, cli: (args, input) => spawnSync(process.execPath, ["cli.mjs", ...args], {
+    env: { HOME: home, PATH: process.env.PATH }, input, encoding:"utf8",
+  }) };
+}
+
+test("all agents share one calendar and keep separate session identities", async t => {
+  const {home} = sample(t);
+  const stats = await analyzeAgents(agents, 2026, home, {});
+  assert.equal(stats.sessions, 5);
+  assert.equal(stats.activeDays, 1);
+  assert.equal(stats.prompts.length, 5);
+  assert.equal(stats.metadata.tokens.total, 77);
+  assert.equal(stats.metadata.toolCalls, 2);
+  assert.equal(stats.metadata.assistantTurns, 2);
+});
+test("summary omits private text and refuses ambiguous sources and empty years", t => {
+  const {cli} = sample(t);
+  const result = cli(["--all","--summary","--year","2026"]);
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stdout,/sample-private|only fix this/);
+  assert.deepEqual(JSON.parse(result.stdout).promptsByAgent, {pi:1,omp:1,codex:1,claude:1,gemini:1});
+  assert.equal(cli(["--all","--agent","codex"]).status, 1);
+  assert.equal(cli(["--agent","claude","--year","2020"]).status, 1);
+});
+test("skill installs are explicit and never overwrite existing skills", t => {
+  const {cli,home} = sample(t);
+  assert.equal(cli(["install-skill","gemini"]).status, 0);
+  assert.match(readFileSync(join(home, ".gemini/commands/foil.toml"), "utf8"), /foil --agent gemini/);
+  for (const host of ["codex","claude"]) {
+    assert.equal(cli(["install-skill",host]).status, 0);
+    const dest = join(home,host === "claude" ? ".claude" : ".agents","skills/foil/SKILL.md");
+    assert.ok(readFileSync(dest,"utf8").includes("foil --agent " + host));
+    assert.equal(cli(["install-skill",host]).status, 1);
+  }
+});
+test("Codex design renders a genuine spread", t => {
+  const {cli, home} = sample(t);
+  const result = cli(["--agent","codex","--year","2026","--design","--out",home],
+    JSON.stringify({ archetype:"Test Pilot",description:"You ask why.",motif:"prism" }));
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout,/Test Pilot/);
+  const png = readFileSync(result.stdout.trim().split("\n").at(-1));
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)], [2280,1620]);
+});

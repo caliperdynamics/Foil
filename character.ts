@@ -35,7 +35,7 @@ const FALLBACK_ARCHETYPES: ReadonlyArray<{
   },
   {
     title: "Rapid Prototyper",
-    description: "You learn by shaping live code, pushing Pi through tight iteration loops until rough ideas turn into working tools.",
+    description: "You learn by shaping live code, working in tight iteration loops until rough ideas turn into working tools.",
     motif: "vortex",
     palette: "cyberpunk",
   },
@@ -59,7 +59,7 @@ const FALLBACK_ARCHETYPES: ReadonlyArray<{
   },
   {
     title: "Software Builder",
-    description: "Your 2026 engineering signature is taking shape. A few more sessions with Pi will reveal your distinct working style.",
+    description: "Your engineering signature is taking shape. A few more sessions will reveal your distinct working style.",
     motif: "astrolabe",
     palette: "cyberpunk",
   },

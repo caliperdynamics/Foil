@@ -1,4 +1,4 @@
-# Pi Foil
+# Foil
 
 **Your year in code. In mint condition.**
 
@@ -6,13 +6,43 @@ Remember collecting trading cards as a kid? Now you get to be on one.
 
 Foil turns a year of your coding agent history into a personalized holographic trading card, featuring your engineering archetype, original artwork, and your stats for the year.
 
-Works with **Pi** and **Oh My Pi**.
+Works with **Pi**, **Oh My Pi**, **Codex**, **Claude Code** and **Gemini CLI**. Pull a card for one agent or combine all five.
 
 <p align="center">
   <img src="assets/pack.webp" width="400" alt="A Foil pack tears open and the cards fan out to reveal the First-Principles Engineer">
 </p>
 
 ## Pull your card
+
+### Codex, Claude Code and Gemini CLI
+
+Install the CLI with Node.js 22.19+ and register the command for your agent. Run only the install lines you need.
+
+```sh
+npm install -g github:caliperdynamics/pi-foil
+foil install-skill codex
+foil install-skill claude
+foil install-skill gemini
+```
+
+Start a new session. Type **`$foil`** in Codex or **`/foil`** in Claude Code or Gemini CLI. The skill asks the current model to write a profile from aggregate stats. The CLI renders the artwork locally. Installers leave existing commands untouched.
+
+### Standalone and combined cards
+
+After installing the CLI, run any of these in a terminal. The standalone CLI works offline and uses local rules for the profile.
+
+```sh
+foil --all --format both
+foil --agent codex
+foil --agent claude --format video
+foil --agent gemini --summary
+foil --agent pi --year 2026
+foil --agent omp --out ./cards
+```
+
+The default is a PNG for this calendar year. Use `--summary` to check counts before rendering. Combined cards count each active day once. Usage totals depend on the records each agent retains and can include cached tokens or overlapping histories. They are not billing totals.
+
+### Pi and Oh My Pi
 
 **Pi**
 
@@ -30,19 +60,19 @@ omp plugin install github:caliperdynamics/pi-foil
 
 Open `omp` and enter `/foil`. The built-in `/wrapped` command stays available.
 
-Foil uses your selected model. No separate API key is needed. [See what goes to the model](#privacy).
+The Pi extensions use your selected model. No separate API key is needed. [See what goes to the model](#privacy).
 
 ## What did you pull?
 
 ![Three example cards showing a blue Systems Architect skyline, a gold Stack Strategist sunset and a turquoise Rapid Prototyper vortex](assets/gallery.webp)
 
-These examples use synthetic session stats. Foil draws each card from 12 motifs, 12 color palettes and five card back designs. Press **R** to try another design.
+These examples use synthetic session stats. Foil draws each card from 12 motifs, 12 color palettes and five card back designs. In Pi or Oh My Pi, press **R** to try another design.
 
 ## Flip, save and share
 
 ![A holographic First-Principles Engineer card and its animated geometric back](assets/preview.webp)
 
-| Key | Action |
+| Pi / Oh My Pi | Action |
 | --- | --- |
 | Space | Flip the card |
 | S | Save a video or a PNG with both sides |
@@ -63,9 +93,11 @@ Look for `pi-foil-<edition>` in Downloads. Foil tries Desktop and then the curre
 
 ## Privacy
 
-**On your machine.** Foil scans the current year's session logs in `~/.pi/agent/sessions` or `~/.omp/agent/sessions`. It caches session summaries, including prompt excerpts, in the agent directory under `tmp/foil-cache.json` and generated designs under `tmp/foil-designs/`.
+**CLI and skills.** The CLI scans only the agent you select unless you pass `--all`. It reads local Codex rollout logs in `~/.codex/{sessions,archived_sessions}`, Claude Code transcripts in `~/.claude/projects`, Gemini CLI chats in `~/.gemini/tmp/*/chats`, and the Pi directories below. It respects `CODEX_HOME`, `CLAUDE_CONFIG_DIR` and `GEMINI_CLI_HOME`. Cloud-only and deleted sessions are unavailable. The CLI writes no prompt cache and makes no model calls. The bundled skills show your agent aggregate counts and behavior scores, without prompt excerpts. Your agent may send that summary to its model provider.
 
-**Sent to your selected model.** To generate a card, Foil sends a summary that includes up to 240 scrubbed prompt excerpts and activity data such as token counts, tool errors, model names and peak hours. If you use a hosted model, that data goes to its provider. Filtering can miss sensitive details. Without an available model, Foil uses local rules.
+**Pi and Oh My Pi extensions.** Foil scans the current year's session logs in `~/.pi/agent/sessions` or `~/.omp/agent/sessions`. It caches session summaries, including prompt excerpts, in the agent directory under `tmp/foil-cache.json` and generated designs under `tmp/foil-designs/`.
+
+**Pi model access.** To generate a card, the extension sends a summary that includes up to 240 scrubbed prompt excerpts and activity data such as token counts, tool errors, model names and peak hours. If you use a hosted model, that data goes to its provider. Filtering can miss sensitive details. Without an available model, Foil uses local rules.
 
 Review the profile and stats on your card before sharing it.
 

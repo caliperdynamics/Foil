@@ -560,7 +560,7 @@ async function openWrappedDeck(ctx: HostCommandContext): Promise<void> {
 
 export default function foil(pi: HostExtensionAPI) {
   pi.registerCommand("foil", {
-    description: "2026 holographic engineering trading card powered by your active model",
+    description: "Holographic engineering trading card powered by your active model",
     handler: (_args, ctx) => openWrappedDeck(ctx),
   });
 }

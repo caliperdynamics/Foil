@@ -1,103 +1,82 @@
 # Pi Foil
 
-**Your Pi sessions hold enough information about you to say what kind of engineer you are.**
+**Your year in code. In mint condition.**
 
-Every late-night refactor, every `"wait, why does that work?"`, every tight test loop — it all adds up to a fingerprint. `/foil` reads your local Pi or Oh My Pi session history and lets you pull your **collectible 2-sided holographic engineering archetype trading card**, complete with unique procedural artwork, a symmetric collector back, and share-ready HD video & PNG exports.
+![A holographic First-Principles Engineer card and its animated geometric back](assets/preview.webp)
 
-![Pi Foil holographic 2-sided trading card](assets/preview.webp)
+As a kid, I loved collecting Pokémon cards. As an adult, I wanted a trading card of my own. So I built Foil.
 
----
+Run `/foil` in **Pi** or **Oh My Pi** to turn this year's coding sessions into a holographic trading card. Your prompts and working habits shape the engineering archetype on the front. Flip it over to see the matching artwork, then save a video or PNG to share.
 
-## Install
+## Pull your card
 
-Works natively with both **Pi** and **Oh My Pi (`omp`)** — zero harness-specific forks or import rewrites required, and `/foil` won't collide with `omp`'s built-in `/wrapped`.
+**Pi**
 
-### Pi
-
-```bash
+```sh
 pi install https://github.com/caliperdynamics/pi-foil
 ```
 
-Then reload Pi (or open a new session) and pull your card:
+Run `/reload` in Pi or open a new session, then enter `/foil`.
 
-```text
-/reload
-/foil
-```
+**Oh My Pi**
 
-### Oh My Pi (`omp`)
-
-```bash
+```sh
 omp plugin install github:caliperdynamics/pi-foil
 ```
 
-Or run directly from a local clone:
+Open `omp` and enter `/foil`. The built-in `/wrapped` command stays available.
 
-```bash
-git clone https://github.com/caliperdynamics/pi-foil.git
-cd pi-foil && npm install
-omp -e .
-```
+Foil uses your selected model. No separate API key is needed. [See what goes to the model](#privacy).
 
-Then run `/foil` inside `omp`. Sessions are auto-detected from `~/.pi/agent/sessions` on Pi and `~/.omp/agent/sessions` on Oh My Pi (or `PI_CODING_AGENT_DIR` if set).
+## What did you pull?
 
-No flags, no config, no separate API key — `/foil` uses whatever model you currently have selected.
+![Three example cards showing a blue Systems Architect skyline, a gold Stack Strategist sunset and a turquoise Rapid Prototyper vortex](assets/gallery.webp)
 
-> **Optional (recommended for video export):** Install [`ffmpeg`](https://ffmpeg.org/) to save crisp 10-second 30 FPS HD MP4 videos with smooth holographic foil & rotating prism-spiral shaders. Without `ffmpeg`, video export falls back automatically to an animated GIF.
->
-> ```bash
-> # macOS
-> brew install ffmpeg
->
-> # Ubuntu / Debian
-> sudo apt install ffmpeg
-> ```
+These examples use synthetic session stats. Foil draws each card from 12 motifs, 12 color palettes and five card back designs. Press **R** to try another design.
 
----
-
-## Controls
-
-Inside the `/foil` overlay:
+## Flip, save and share
 
 | Key | Action |
 | --- | --- |
-| `Space` | Flip between the **Front** card and procedural **Back** |
-| `S` | Open the save picker — **Video (recommended)** (10s 30 FPS HD MP4) or **PNG** (lossless 2280 × 1620 front + back spread) |
-| `R` | Refresh the card with a new motif and palette from your active model |
-| `P` | Pause / resume the terminal shader animation |
-| `Esc` | Close |
+| Space | Flip the card |
+| S | Save a video or a PNG with both sides |
+| R | Generate another design |
+| P | Pause or resume the animation |
+| Esc | Close Foil |
 
-Exports (`pi-foil-<edition>.mp4` / `.png`) save automatically to your Downloads folder (respecting Linux `XDG_DOWNLOAD_DIR`), falling back to Desktop or your current working directory if Downloads does not exist. Set `PI_FOIL_OUT_DIR` to override the output folder.
+Install [FFmpeg](https://ffmpeg.org/) for a 10-second MP4 at 30 fps. Without it, Foil saves an animated GIF. The 2280 × 1620 PNG works either way.
 
----
+<details>
+<summary>Export settings and FFmpeg installation</summary>
 
-## How it works
+On macOS, run `brew install ffmpeg`. On Ubuntu or Debian, run `sudo apt install ffmpeg`.
 
-1. **Fast incremental local scan:** Streams your current-year Pi / Oh My Pi session JSONL logs while skipping bulky `toolResult`, `system`, and internal event payloads. Only scrubbed user prompt excerpts and lightweight telemetry (sessions, active days, streaks, tokens, models, tool calls/errors, peak hours) are cached locally under your agent's `tmp/foil-cache.json` (`0600`), invalidated per file by `mtime` and `size`.
-2. **Share-safe archetype synthesis:** Sends only the scrubbed, project-agnostic digest (no secrets, file paths, URLs, emails, code blocks, or repository names) to your currently selected model to generate a grounded engineering archetype and a publicly shareable portrait of how you think and build. If no model or auth is configured, it falls back cleanly to local heuristics.
-3. **Unique procedural front & back artwork:** Combines **12 procedural front motifs** (`cathedral`, `astrolabe`, `topography`, `lattice`, `vortex`, `horizon`, `circuit`, `wavefield`, `portal`, `constellation`, `monolith`, `prism`), **12 curated dark collector palettes** with per-seed hue drift, and **5 distinct 180°-symmetric card-back architectures** rendered natively at full resolution (`1080 × 1500` per card).
+Look for `pi-foil-<edition>` in Downloads. Foil tries Desktop and then the current directory if needed. Set `PI_FOIL_OUT_DIR` to choose another folder.
 
----
+</details>
 
-## Local development
+## Privacy
 
-```bash
+**On your machine.** Foil scans the current year's session logs in `~/.pi/agent/sessions` or `~/.omp/agent/sessions`. It caches session summaries, including prompt excerpts, in the agent directory under `tmp/foil-cache.json` and generated designs under `tmp/foil-designs/`.
+
+**Sent to your selected model.** To generate a card, Foil sends a summary that includes up to 240 scrubbed prompt excerpts and activity data such as token counts, tool errors, model names and peak hours. If you use a hosted model, that data goes to its provider. Filtering can miss sensitive details. Without an available model, Foil uses local rules.
+
+Review the profile and stats on your card before sharing it.
+
+<details>
+<summary>Local development and installation from source</summary>
+
+```sh
 git clone https://github.com/caliperdynamics/pi-foil.git
 cd pi-foil
 npm install
 npm test
 ```
 
-Try it locally without installing globally:
+Try the extension from the checkout with `pi -e ./index.ts` or `omp -e .`, then run `/foil`. Set `PI_CODING_AGENT_DIR` to use a custom agent directory.
 
-```bash
-pi -e ./index.ts
-# or with Oh My Pi:
-omp -e .
-```
-
----
+</details>
 
 ## License
 
-MIT — bundled `Saira` and `Saira Condensed` fonts are licensed under the SIL Open Font License 1.1 (see `fonts/OFL.txt`).
+[MIT](LICENSE). Saira and Saira Condensed are distributed under the [SIL Open Font License 1.1](fonts/OFL.txt).

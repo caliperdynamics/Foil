@@ -19,7 +19,7 @@ Works with **Pi**, **Oh My Pi**, **Codex**, **Claude Code** and **Gemini CLI**. 
 Install the CLI with Node.js 22.19+ and register the command for your agent. Run only the install lines you need.
 
 ```sh
-npm install -g github:caliperdynamics/foil
+npm install -g --install-links github:caliperdynamics/foil
 foil install-skill codex
 foil install-skill claude
 foil install-skill gemini

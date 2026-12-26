@@ -9,7 +9,7 @@ Foil turns a year of your coding agent history into a personalized holographic t
 Works with **Pi**, **Oh My Pi**, **Codex**, **Claude Code** and **Antigravity**. Pull a card for one agent or combine all five.
 
 <p align="center">
-  <img src="assets/pack.webp" width="400" alt="A Foil pack tears open and the cards fan out to reveal the First-Principles Engineer">
+  <img src="assets/pack.webp" width="400" alt="A Foil pack opens to reveal one Rapid Prototyper card in four finishes before friends compare their cards">
 </p>
 
 ## Pull your card

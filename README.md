@@ -2,11 +2,15 @@
 
 **Your year in code. In mint condition.**
 
-![A holographic First-Principles Engineer card and its animated geometric back](assets/preview.webp)
+Remember collecting trading cards as a kid? Now you get to be on one.
 
-As a kid, I loved collecting Pokémon cards. As an adult, I wanted a trading card of my own. So I built Foil.
+Foil turns a year of your coding agent history into a personalized holographic trading card, complete with your engineering archetype, unique artwork, and a slightly concerning token count.
 
-Run `/foil` in **Pi** or **Oh My Pi** to turn this year's coding sessions into a holographic trading card. Your prompts and working habits shape the engineering archetype on the front. Flip it over to see the matching artwork, then save a video or PNG to share.
+Works with **Pi** and **Oh My Pi**.
+
+[![Watch a Foil pack open to reveal a set of cards and the First-Principles Engineer](assets/launch-cover.webp)](https://raw.githubusercontent.com/caliperdynamics/pi-foil/main/assets/foil-arcade.mp4)
+
+[▶ Watch the pack opening with sound · 11 seconds](https://raw.githubusercontent.com/caliperdynamics/pi-foil/main/assets/foil-arcade.mp4)
 
 ## Pull your card
 
@@ -35,6 +39,8 @@ Foil uses your selected model. No separate API key is needed. [See what goes to 
 These examples use synthetic session stats. Foil draws each card from 12 motifs, 12 color palettes and five card back designs. Press **R** to try another design.
 
 ## Flip, save and share
+
+![A holographic First-Principles Engineer card and its animated geometric back](assets/preview.webp)
 
 | Key | Action |
 | --- | --- |
